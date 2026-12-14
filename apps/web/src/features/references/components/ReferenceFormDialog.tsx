@@ -33,8 +33,6 @@ export type ReferenceFormDialogProps = {
   maxLength: number
   /** Adds a network choice (incident types). `lockedReason` disables it and explains why. */
   network?: { initial: NetworkType; lockedReason?: string }
-  /** Disables the name field and explains why. */
-  nameLockedReason?: string
   /** Soft note above the buttons, e.g. the rename notice. */
   notice?: string
   /** Resolves when the change is saved; rejects with a message to show in the dialog. */
@@ -56,7 +54,6 @@ export function ReferenceFormDialog({
   initialName,
   maxLength,
   network,
-  nameLockedReason,
   notice,
   onSubmit,
 }: ReferenceFormDialogProps) {
@@ -115,12 +112,11 @@ export function ReferenceFormDialog({
                 setError(null)
               }}
               placeholder={namePlaceholder}
-              disabled={busy || nameLockedReason !== undefined}
+              disabled={busy}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
               autoFocus
             />
-            {nameLockedReason ? <p className="text-xs text-muted-foreground">{nameLockedReason}</p> : null}
           </div>
 
           {network ? (

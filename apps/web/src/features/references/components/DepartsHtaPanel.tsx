@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import {
   useCreateDepartHta,
   useDepartsHtaOptions,
+  useRenameDepartHta,
   useSaveDepartHta,
   useSaveDepartHtaOrder,
   type DepartHtaOption,
@@ -33,13 +34,10 @@ const COLUMNS: ReferenceColumn<DepartHtaOption>[] = [
   { id: "incidents", header: "Incidents", numeric: true, cell: (depart) => formatNumber(depart.incidentCount) },
 ]
 
-/**
- * Départs HTA offered on MT incidents. There is no delete: a depart is deactivated instead. A depart used by
- * incidents keeps its name, because incidents store the name as typed.
- */
 export function DepartsHtaPanel() {
   const departsQuery = useDepartsHtaOptions()
   const createDepart = useCreateDepartHta()
+  const renameDepart = useRenameDepartHta()
   const saveDepart = useSaveDepartHta()
   const saveOrder = useSaveDepartHtaOrder()
 
@@ -50,7 +48,7 @@ export function DepartsHtaPanel() {
   const visible = useMemo(() => filterByQuery(departs, query, (depart) => [depart.name]), [departs, query])
   const groups = useMemo(() => [{ key: "departs", items: visible }], [visible])
   const state = queryState(departsQuery)
-  const busy = createDepart.isPending || saveDepart.isPending || saveOrder.isPending
+  const busy = renameDepart.isPending || createDepart.isPending || saveDepart.isPending || saveOrder.isPending
 
   function moveDepart(item: DepartHtaOption, direction: Direction) {
     const changes = reorderChanges(departs, item.id, direction)
@@ -74,15 +72,13 @@ export function DepartsHtaPanel() {
   async function saveForm({ name }: { name: string }) {
     const editing = form.item
     if (editing) {
-      await saveDepart.mutateAsync({ id: editing.id, name, active: editing.active, sortOrder: editing.sortOrder })
+      await renameDepart.mutateAsync({ id: editing.id, previous: editing.name, name })
       toast.success("Départ HTA mis à jour.")
     } else {
       await createDepart.mutateAsync(name)
       toast.success("Départ HTA ajouté.")
     }
   }
-
-  const nameLocked = form.item !== null && form.item.incidentCount > 0
 
   return (
     <>
@@ -120,11 +116,9 @@ export function DepartsHtaPanel() {
         namePlaceholder="Ex. Départ 1"
         initialName={form.item?.name ?? ""}
         maxLength={DEPART_NAME_MAX}
-        nameLockedReason={
-          nameLocked && form.item
-            ? `Nom verrouillé : ce départ est utilisé par ${incidentsLabel(form.item.incidentCount)}. Vous pouvez changer son ordre ou son état.`
-            : undefined
-        }
+        description={form.item?.incidentCount
+          ? `Le nouveau nom sera aussi appliqué aux incidents associés (${incidentsLabel(form.item.incidentCount)}).`
+          : undefined}
         onSubmit={saveForm}
       />
     </>

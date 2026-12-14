@@ -64,7 +64,9 @@ export const REFERENCE_KEYS = {
 /** Incident pages show commune, type and Départ HTA names, so their queries are refreshed after changes. */
 const COMMUNE_INVALIDATIONS: QueryKey[] = [REFERENCE_KEYS.communes, ["communes"], ["incidents"]]
 const INCIDENT_TYPE_INVALIDATIONS: QueryKey[] = [REFERENCE_KEYS.incidentTypes, ["incidents"]]
-const DEPART_HTA_INVALIDATIONS: QueryKey[] = [REFERENCE_KEYS.departsHta, ["incidents"]]
+const DEPART_HTA_INVALIDATIONS: QueryKey[] = [
+  REFERENCE_KEYS.departsHta, ["incidents"], ["incident-options", "depart-hta"], ["network"], ["notifications"], ["reports"],
+]
 const MATERIAL_INVALIDATIONS: QueryKey[] = [REFERENCE_KEYS.materials, REFERENCE_KEYS.materialUsage]
 
 type CountValue = number | string | null
@@ -356,11 +358,19 @@ export function useDepartsHtaOptions() {
   return useQuery({ queryKey: REFERENCE_KEYS.departsHta, queryFn: fetchDepartsHta })
 }
 
+export function useRenameDepartHta() {
+  return useWriteMutation(
+    ({ id, previous, name }: { id: string; previous: string; name: string }) =>
+      writeRpc("rename_depart_hta_by_admin", { p_id: id, p_previous: previous, p_name: name }, "Impossible de renommer ce départ."),
+    DEPART_HTA_INVALIDATIONS,
+  )
+}
+
 export function useCreateDepartHta() {
   return useWriteMutation(createDepartHta, DEPART_HTA_INVALIDATIONS)
 }
 
-/** Toggling active or renaming shows at once; the list is restored if the save fails. */
+/** Restore the list if an active-state change fails. */
 export function useSaveDepartHta() {
   return useOptimisticWrite<DepartHtaInput, DepartHtaOption>(
     saveDepartHta,

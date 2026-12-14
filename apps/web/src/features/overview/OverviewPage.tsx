@@ -7,7 +7,8 @@ import { PageHeader } from "@/components/shared/PageHeader"
 import { Reveal } from "@/components/shared/Reveal"
 import { SegmentedControl } from "@/components/shared/SegmentedControl"
 import { Button } from "@/components/ui/button"
-import { PERIOD_OPTIONS, useDashboardFilters, type PeriodKey } from "@/data/filters"
+import { RangePicker } from "./components/RangePicker"
+import { periodDays, PERIOD_OPTIONS, useDashboardFilters, type PeriodKey } from "@/data/filters"
 import { useIncidents, type Incident } from "@/data/incidents"
 import { formatDateLong } from "@/lib/format"
 import { DailyIncidentsCard } from "@/features/overview/components/DailyIncidentsCard"
@@ -19,7 +20,7 @@ import { RecentIncidentsCard } from "@/features/overview/components/RecentIncide
 import { TopTypesCard } from "@/features/overview/components/TopTypesCard"
 import {
   buildDailyBuckets,
-  chartDaysFor,
+  formatDayKey,
   countMappedIncidents,
   dayKey,
   findPeaks,
@@ -30,8 +31,7 @@ import {
 
 const EMPTY_INCIDENTS: Incident[] = []
 
-/** The overview offers the three rolling windows; "today" and "all" can still arrive from the URL. */
-const SEGMENT_PERIODS: PeriodKey[] = ["7d", "14d", "30d"]
+const SEGMENT_PERIODS: PeriodKey[] = ["7d", "14d", "30d", "all"]
 const SEGMENT_OPTIONS = PERIOD_OPTIONS.filter((option) => SEGMENT_PERIODS.includes(option.value))
 
 /** Number of incidents shown in the "Derniers incidents" table and the sparkline length. */
@@ -40,18 +40,19 @@ const SPARKLINE_DAYS = 14
 
 /** Supervision overview: KPIs, daily chart, top types, latest incidents and a map teaser for the filtered period. */
 export function OverviewPage() {
-  const { state, setFilter, queryFilters } = useDashboardFilters()
+  const { state, start, end, setRange, setFilter, queryFilters } = useDashboardFilters()
   const { search } = useLocation()
   const [now] = useState(() => new Date())
   const incidentsQuery = useIncidents(queryFilters)
   const incidents = incidentsQuery.data ?? EMPTY_INCIDENTS
 
-  const days = chartDaysFor(state.period)
-  const periodLabel = PERIOD_OPTIONS.find((option) => option.value === state.period)?.label ?? ""
-  const exportName = `incidents-${state.period}-${dayKey(now)}.csv`
+  const custom = state.period === "custom" ? start : undefined
+  const periodLabel = custom ? (start === end ? formatDayKey(custom) : `${formatDayKey(custom)} – ${formatDayKey(end)}`) :
+    PERIOD_OPTIONS.find((option) => option.value === state.period)?.label ?? ""
+  const exportName = custom ? `incidents-${start}-${end}.csv` : `incidents-${state.period}-${dayKey(now)}.csv`
 
   const summary = useMemo(() => summarizeIncidents(incidents), [incidents])
-  const buckets = useMemo(() => buildDailyBuckets(incidents, days, now), [incidents, days, now])
+  const buckets = useMemo(() => buildDailyBuckets(incidents, periodDays(start, end, incidents)), [incidents, start, end])
   const peaks = useMemo(() => findPeaks(buckets), [buckets])
   const sparkline = useMemo(() => buckets.slice(-SPARKLINE_DAYS), [buckets])
   const types = useMemo(() => topIncidentTypes(incidents), [incidents])
@@ -108,11 +109,13 @@ export function OverviewPage() {
         actions={
           <>
             <SegmentedControl
+              className="[&>button]:px-2"
               ariaLabel="Période"
               value={state.period}
               onValueChange={(period: PeriodKey) => setFilter("period", period)}
               options={SEGMENT_OPTIONS}
             />
+            <RangePicker start={custom} end={end} label={custom ? periodLabel : "Personnaliser"} onApply={setRange} />
             <ExportCsvButton
               incidents={incidents}
               filename={exportName}

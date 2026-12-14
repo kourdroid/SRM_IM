@@ -102,10 +102,19 @@ export async function fetchIncidents(filters: IncidentFilters = {}): Promise<Inc
   if (filters.communeId) query = query.eq("commune_id", filters.communeId)
   if (filters.incidentType) query = query.eq("incident_type", filters.incidentType)
 
-  const [{ data, error }, names] = await Promise.all([query.limit(5000), fetchAgentNames()])
-  if (error) throw new Error(`Chargement des incidents impossible : ${error.message}`)
+  async function fetchPages() {
+    const rows: IncidentRow[] = []
+    const size = 500
+    for (;;) {
+      const { data, error } = await query.range(rows.length, rows.length + size - 1)
+      if (error) throw new Error(`Chargement des incidents impossible : ${error.message}`)
+      rows.push(...(data as unknown as IncidentRow[]))
+      if (data.length < size) return rows
+    }
+  }
 
-  return ((data ?? []) as unknown as IncidentRow[]).map((row) => {
+  const [rows, names] = await Promise.all([fetchPages(), fetchAgentNames()])
+  return rows.map((row) => {
     const commune = Array.isArray(row.communes) ? row.communes[0] : row.communes
     return {
       id: row.id,

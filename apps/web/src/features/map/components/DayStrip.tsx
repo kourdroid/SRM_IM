@@ -32,7 +32,7 @@ export function DayStrip({
         </Button>
       </div>
 
-      <div role="group" aria-label="Incidents par jour" className="flex h-16 items-end gap-[3px]">
+      <div role="group" aria-label="Incidents par jour" className="flex h-16 items-end gap-[3px] overflow-x-auto">
         {buckets.map((bucket) => {
           const active = bucket.key === activeKey
           const heightPercent = bucket.count > 0 ? Math.max((bucket.count / maxCount) * 100, 8) : 4

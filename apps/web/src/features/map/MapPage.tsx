@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router"
 import { useTheme } from "@/components/shared/theme-context"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { useDashboardFilters } from "@/data/filters"
+import { periodDays, useDashboardFilters } from "@/data/filters"
 import { useCommunes, useIncidents, type Incident } from "@/data/incidents"
 import { buildPosteIndex, toNetworkLines, toPostePoints, useNetwork, type NetworkDepart } from "@/data/network"
 import { IncidentMap, type IncidentMapHandle } from "@/features/map/components/IncidentMap"
@@ -14,7 +14,6 @@ import { IncidentDetailPanel } from "@/features/map/components/IncidentDetailPan
 import { MapFilterPanel, MapModeToggle, MapNetworkPanel } from "@/features/map/components/MapControls"
 import {
   buildDayBuckets,
-  dayKeysForPeriod,
   hasPosition,
   type MapMode,
 } from "@/features/map/geo"
@@ -54,7 +53,7 @@ function plural(count: number, singular: string, pluralForm: string): string {
  * and the detail panel sits beside it on wide screens or opens as a Sheet below 1280px.
  */
 export function MapPage() {
-  const { state, setFilter, queryFilters } = useDashboardFilters()
+  const { state, start, end, setFilter, queryFilters } = useDashboardFilters()
   const incidentsQuery = useIncidents(queryFilters)
   const communesQuery = useCommunes()
   const { resolvedTheme } = useTheme()
@@ -111,7 +110,7 @@ export function MapPage() {
   const incidents = incidentsQuery.data ?? NO_INCIDENTS
   const positioned = useMemo(() => incidents.filter(hasPosition), [incidents])
 
-  const dayKeys = useMemo(() => dayKeysForPeriod(state.period, new Date()), [state.period])
+  const dayKeys = useMemo(() => periodDays(start, end, incidents), [start, end, incidents])
   const buckets = useMemo(() => buildDayBuckets(positioned, dayKeys), [positioned, dayKeys])
   // A day chosen under another period is ignored instead of being reset in an effect.
   const activeDay = buckets.some((bucket) => bucket.key === dayKey) ? dayKey : null

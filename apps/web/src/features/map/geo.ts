@@ -1,5 +1,4 @@
 import type { Incident, Network } from "@/data/incidents"
-import type { PeriodKey } from "@/data/filters"
 import { APP_TIME_ZONE } from "@/lib/format"
 
 /** An incident with a usable position (only these are drawn on the map). */
@@ -13,11 +12,6 @@ export const PROVINCE_BOUNDS: [[number, number], [number, number]] = [
   [-9.1, 32.3],
   [-8.0, 32.9],
 ]
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-/** Number of day bars shown in the replay strip for each period preset. */
-const PERIOD_DAYS: Record<PeriodKey, number> = { today: 1, "7d": 7, "14d": 14, "30d": 30, all: 30 }
 
 export function hasPosition(incident: Incident): incident is PositionedIncident {
   return (
@@ -38,16 +32,6 @@ const dayKeyFormatter = new Intl.DateTimeFormat("en-CA", {
 /** Local day of a timestamp in Africa/Casablanca, as YYYY-MM-DD. */
 export function dayKeyOf(value: string | Date): string {
   return dayKeyFormatter.format(value instanceof Date ? value : new Date(value))
-}
-
-/** Day keys (ascending) ending today, one per bar of the replay strip. */
-export function dayKeysForPeriod(period: PeriodKey, now: Date): string[] {
-  const count = PERIOD_DAYS[period]
-  const keys: string[] = []
-  for (let offset = count - 1; offset >= 0; offset--) {
-    keys.push(dayKeyOf(new Date(now.getTime() - offset * DAY_MS)))
-  }
-  return keys
 }
 
 /** "2026-11-13" -> "13/11". */

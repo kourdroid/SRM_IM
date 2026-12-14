@@ -1,4 +1,5 @@
-import type { PeriodKey } from "@/data/filters"
+import { dayKey } from "@/lib/dates"
+export { dayKey, shiftDayKey } from "@/lib/dates"
 import type { Incident } from "@/data/incidents"
 import { APP_LOCALE, APP_TIME_ZONE, formatDateTime, formatTime } from "@/lib/format"
 
@@ -33,44 +34,10 @@ export type IncidentTypeStat = {
 
 const HOUR_MS = 60 * 60 * 1000
 
-/** Number of daily bars for each period. "today" and "all" use fixed fallback ranges. */
-const CHART_DAYS: Record<PeriodKey, number> = { today: 7, "7d": 7, "14d": 14, "30d": 30, all: 30 }
-
-/** Number of daily bars shown for a period. */
-export function chartDaysFor(period: PeriodKey): number {
-  return CHART_DAYS[period]
-}
-
-const dayKeyFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: APP_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-})
-
-/** Returns the calendar day of an instant in Africa/Casablanca as YYYY-MM-DD, or "" for an invalid date. */
-export function dayKey(value: Date | string | number): string {
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) return ""
-  const parts = dayKeyFormatter.formatToParts(date)
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? ""
-  return `${part("year")}-${part("month")}-${part("day")}`
-}
-
-/** Moves a YYYY-MM-DD key by a number of calendar days. Uses UTC arithmetic, so DST never shifts a day. */
-export function shiftDayKey(key: string, days: number): string {
-  const [year, month, day] = key.split("-").map(Number)
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
-}
-
-/**
- * Builds one bucket per calendar day for the last `days` days ending today (Casablanca time),
- * oldest first. Days without incidents are kept with zero counts so the chart has no gaps.
- */
-export function buildDailyBuckets(incidents: Incident[], days: number, now: Date): DailyBucket[] {
-  const today = dayKey(now)
-  const buckets: DailyBucket[] = Array.from({ length: days }, (_, index) => ({
-    day: shiftDayKey(today, index - (days - 1)),
+/** Keep zero-count days so the chart has no gaps. */
+export function buildDailyBuckets(incidents: Incident[], keys: string[]): DailyBucket[] {
+  const buckets: DailyBucket[] = keys.map((day) => ({
+    day,
     total: 0,
     bt: 0,
     mt: 0,

@@ -59,7 +59,7 @@ export function DailyIncidentsCard({
 }) {
   const data: ChartRow[] = buckets.map((bucket) => ({
     day: dayShortLabel(bucket.day),
-    fullDay: dayLongLabel(bucket.day),
+    fullDay: `${dayLongLabel(bucket.day)} ${bucket.day.slice(0, 4)}`,
     bt: bucket.bt,
     mt: bucket.mt,
     total: bucket.total,
@@ -75,13 +75,13 @@ export function DailyIncidentsCard({
   return (
     <SectionCard
       title="Incidents par jour"
-      description={`${buckets.length} derniers jours, par réseau`}
+      description={buckets.length ? [formatDayKey(buckets[0].day), buckets.length > 1 && formatDayKey(buckets[buckets.length - 1].day)].filter(Boolean).join(" – ") : undefined}
       className={className}
       contentClassName="gap-4"
     >
-      <div role="img" aria-label={summary}>
-        <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
-          <BarChart data={data} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+      <div role="img" aria-label={summary} className="min-w-0 overflow-x-auto">
+        <ChartContainer style={{ minWidth: buckets.length * 6 }} config={chartConfig} className="aspect-auto h-64 w-full">
+          <BarChart maxBarSize={48} data={data} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} />
             <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />

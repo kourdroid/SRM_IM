@@ -96,6 +96,7 @@ export function MapFilterPanel({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
+          {state.period === "custom" && <SelectItem value="custom" disabled>Personnalisée</SelectItem>}
           {PERIOD_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
